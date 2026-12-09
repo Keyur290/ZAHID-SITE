@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative swing check valve</title>
+  <desc id="desc">Not-to-scale metallic swing check valve reference with flanged ends and a bolted top bonnet.</desc>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fafb"/><stop offset=".28" stop-color="#b9c2c9"/><stop offset=".58" stop-color="#e7ebee"/><stop offset="1" stop-color="#929da6"/></linearGradient>
+    <linearGradient id="darkMetal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dfe4e7"/><stop offset=".52" stop-color="#8e9aa3"/><stop offset="1" stop-color="#d2d8dc"/></linearGradient>
+    <linearGradient id="flange" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#f9fbfc"/><stop offset=".4" stop-color="#abb5bc"/><stop offset=".73" stop-color="#e5e9ec"/><stop offset="1" stop-color="#87939d"/></linearGradient>
+    <radialGradient id="port"><stop stop-color="#25313b"/><stop offset=".7" stop-color="#101820"/><stop offset="1" stop-color="#67727b"/></radialGradient>
+    <filter id="shadow" x="-.2" y="-.4" width="1.4" height="1.8"><feGaussianBlur stdDeviation="13"/></filter>
+  </defs>
+  <rect width="900" height="640" fill="#f1f3f4"/>
+  <ellipse cx="450" cy="528" rx="300" ry="33" fill="#293744" opacity=".14" filter="url(#shadow)"/>
+  <g stroke="#68747d" stroke-width="4" stroke-linejoin="round">
+    <!-- pipe necks and flanged ends -->
+    <path d="M152 292h129v156H152z" fill="url(#darkMetal)"/>
+    <path d="M619 292h129v156H619z" fill="url(#darkMetal)"/>
+    <path d="M132 267c-23 12-35 46-35 103s12 91 35 103l52-15V282z" fill="url(#flange)"/>
+    <path d="M768 267c23 12 35 46 35 103s-12 91-35 103l-52-15V282z" fill="url(#flange)"/>
+    <ellipse cx="130" cy="370" rx="24" ry="100" fill="url(#port)"/>
+    <ellipse cx="770" cy="370" rx="24" ry="100" fill="url(#port)"/>
+    <!-- cast valve body -->
+    <path d="M238 300c38-36 91-51 151-51h127c61 0 114 18 146 53l-22 107c-22 40-69 64-131 68H383c-65-4-112-28-135-68z" fill="url(#body)"/>
+    <path d="M255 325c54 16 97 25 196 25s153-9 194-25" fill="none" stroke="#f9fbfc" stroke-width="9" opacity=".8"/>
+    <path d="M268 415c71 28 272 28 361 0" fill="none" stroke="#7f8b94" stroke-width="6" opacity=".55"/>
+    <!-- top bonnet and bolted cover -->
+    <path d="M360 282l22-100h136l22 100-33 51H394z" fill="url(#darkMetal)"/>
+    <path d="M377 180h146l-9-31H386z" fill="url(#body)"/>
+    <ellipse cx="450" cy="146" rx="78" ry="23" fill="url(#flange)"/>
+    <path d="M372 145v24c7 22 149 22 156 0v-24" fill="url(#darkMetal)"/>
+    <ellipse cx="450" cy="144" rx="78" ry="22" fill="url(#body)"/>
+    <ellipse cx="450" cy="145" rx="32" ry="9" fill="#a0aab1" opacity=".7"/>
+    <!-- bonnet fasteners -->
+    <g fill="#77838d" stroke="#f2f5f7" stroke-width="2">
+      <circle cx="388" cy="145" r="7"/><circle cx="412" cy="131" r="7"/><circle cx="450" cy="126" r="7"/>
+      <circle cx="488" cy="131" r="7"/><circle cx="512" cy="145" r="7"/><circle cx="488" cy="158" r="7"/>
+      <circle cx="450" cy="163" r="7"/><circle cx="412" cy="158" r="7"/>
+    </g>
+    <!-- flange bolt holes -->
+    <g fill="#55616b" stroke="#e8ecef" stroke-width="3">
+      <circle cx="120" cy="294" r="9"/><circle cx="143" cy="335" r="9"/><circle cx="143" cy="405" r="9"/><circle cx="120" cy="446" r="9"/><circle cx="106" cy="370" r="9"/>
+      <circle cx="780" cy="294" r="9"/><circle cx="757" cy="335" r="9"/><circle cx="757" cy="405" r="9"/><circle cx="780" cy="446" r="9"/><circle cx="794" cy="370" r="9"/>
+    </g>
+    <path d="M335 275c-17 17-26 39-31 67M565 275c17 17 26 39 31 67" fill="none" stroke="#f8fafb" stroke-width="7" opacity=".8"/>
+  </g>
+  <text x="450" y="586" text-anchor="middle" fill="#788492" font-family="Arial,sans-serif" font-size="18" letter-spacing="3">ILLUSTRATIVE REFERENCE · NOT TO SCALE</text>
+</svg>

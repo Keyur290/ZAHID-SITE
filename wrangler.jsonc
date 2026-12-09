@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "valvtech",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://valvtech.keyurrajani29.workers.dev",
+    "SUPABASE_URL": "https://nrhllijhmhecbffokssi.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://nrhllijhmhecbffokssi.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY"
+  }
+}

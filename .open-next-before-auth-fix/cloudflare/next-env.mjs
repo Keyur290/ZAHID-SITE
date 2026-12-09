@@ -1,0 +1,3 @@
+export const production = {"NEXT_PUBLIC_SUPABASE_URL":"https://nrhllijhmhecbffokssi.supabase.co","SUPABASE_URL":"https://nrhllijhmhecbffokssi.supabase.co","NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY":"[REDACTED_SECRET]","NEXT_PUBLIC_SUPABASE_ANON_KEY":"[REDACTED_SECRET]","SUPABASE_SERVICE_ROLE_KEY":"[REDACTED_SECRET]"};
+export const development = {"NEXT_PUBLIC_SUPABASE_URL":"https://nrhllijhmhecbffokssi.supabase.co","SUPABASE_URL":"https://nrhllijhmhecbffokssi.supabase.co","NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY":"[REDACTED_SECRET]","NEXT_PUBLIC_SUPABASE_ANON_KEY":"[REDACTED_SECRET]","SUPABASE_SERVICE_ROLE_KEY":"[REDACTED_SECRET]"};
+export const test = {};

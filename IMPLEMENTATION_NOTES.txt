@@ -1,0 +1,34 @@
+VTCL IMPLEMENTATION NOTES
+
+Files are individual replacements. Copy each file to the matching path in the existing project.
+
+Updated:
+- app/page.tsx
+- app/globals.css
+- components/brand-lockup.tsx
+- app/api/products/route.ts
+- app/api/enquiries/route.ts
+
+Preserved unchanged from the supplied archive:
+- app/layout.tsx
+- app/api/vals-on/route.ts
+- package.json
+
+Not supplied in the archive:
+- app/auth/page.tsx
+- app/pwa-register.tsx (imported by app/layout.tsx)
+- components/valson-assistant.tsx (imported by app/layout.tsx)
+
+Keep your existing pwa-register and valson-assistant files if they exist locally. The /auth page is not present in the archive. The dead Client login navigation link is therefore hidden until an authentication page and session flow are implemented.
+
+SECURITY / CRUD:
+- Public product reads are restricted to published rows.
+- Public visitors can submit an enquiry.
+- Product create/update/delete and enquiry list/update/delete are deliberately disabled until a real admin authentication/session mechanism is added. The original API used the Supabase service-role key for unauthenticated admin operations, which would expose the database to public write/read/delete abuse if deployed.
+- Do not publish the service-role key in client code or expose the original unauthenticated CRUD routes.
+
+PRICING:
+The three product references display third-party Indian listing prices only. They are not ValvTech selling prices or quotations and are configuration-dependent. Confirm like-for-like size, material grade, class, trim, quantity, tax and freight before using them commercially.
+
+BUILD STATUS:
+TypeScript/TSX syntax transpilation passed for the supplied page, brand component, layout and API routes. A full Next.js build was not run because the archive did not include node_modules, the full project configuration, app/pwa-register.tsx, or components/valson-assistant.tsx.

@@ -1,0 +1,21 @@
+MANDATORY MFA PATCH FOR THE EXISTING STARTER CRUD ROUTES
+========================================================
+
+The new /api/operations and /api/team/invite routes already enforce AAL2.
+To enforce the same MFA requirement on the existing product/enquiry CRUD endpoints,
+add the helper `lib/supabase/require-staff-mfa.ts` to your project.
+
+In app/api/products/route.ts and app/api/enquiries/route.ts:
+- Import `requireStaffMfa` from "@/lib/supabase/require-staff-mfa".
+- At the start of every staff-only GET/PATCH/DELETE handler (and staff-only POST),
+  call:
+      const guard = await requireStaffMfa();
+      if (!guard.ok) return guard.response;
+- Keep the existing public catalogue GET and public website enquiry POST behaviour
+  unchanged; those are not staff console actions.
+- For product POST/PATCH/DELETE, require AAL2.
+- For enquiry staff GET/PATCH/DELETE, require AAL2.
+- Do not put the service role key in client code.
+
+The helper checks the signed-in profile role and Supabase Auth AAL2. RLS remains the
+database enforcement layer. Test each existing route with an AAL1 staff session.

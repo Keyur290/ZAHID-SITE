@@ -1,0 +1,5 @@
+VTCL handoff notes
+
+This archive excludes local environment files, old environment snapshots, and Cloudflare authentication state. Create .env.local from .env.example and set the new Supabase URL and publishable/anon key. Keep any service role key server-only.
+Set production auth Site URL and redirect URLs in Supabase. Configure custom SMTP to avoid the built-in email rate limit, and set the company enquiry recipient email/phone when known.
+Review product photos and CAD/AR assets for approval, then run npm ci, npm run typecheck and npm run build before deployment. Cloudflare deployment needs the project owner Cloudflare account and environment secrets.

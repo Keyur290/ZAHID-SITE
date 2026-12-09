@@ -1,0 +1,448 @@
+[
+  {
+    "name": "Cast Steel Ball Valve · Flanged",
+    "family": "Ball valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044522.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/cast-steel-ball-valve-flanged.png",
+    "asset_views": [
+      "/images/products/user-provided/cast-steel-ball-valve-flanged.png",
+      "reference/cast-steel-ball-valve-flanged-side.svg",
+      "reference/cast-steel-ball-valve-flanged-section.svg"
+    ]
+  },
+  {
+    "name": "SS Globe Valve · Flanged ASA 150",
+    "family": "Globe valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044608.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/ss-globe-valve-flanged-asa-150.png",
+    "asset_views": [
+      "/images/products/user-provided/ss-globe-valve-flanged-asa-150.png",
+      "reference/ss-globe-valve-flanged-asa-150-side.svg",
+      "reference/ss-globe-valve-flanged-asa-150-section.svg"
+    ]
+  },
+  {
+    "name": "SS Globe Valve · Screwed Ends",
+    "family": "Globe valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044618.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/ss-globe-valve-screwed-ends.png",
+    "asset_views": [
+      "/images/products/user-provided/ss-globe-valve-screwed-ends.png",
+      "reference/ss-globe-valve-screwed-ends-side.svg",
+      "reference/ss-globe-valve-screwed-ends-section.svg"
+    ]
+  },
+  {
+    "name": "SS Globe Valve · Flanged ASA 300",
+    "family": "Globe valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044613.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/ss-globe-valve-flanged-asa-300.png",
+    "asset_views": [
+      "/images/products/user-provided/ss-globe-valve-flanged-asa-300.png",
+      "reference/ss-globe-valve-flanged-asa-300-side.svg",
+      "reference/ss-globe-valve-flanged-asa-300-section.svg"
+    ]
+  },
+  {
+    "name": "SS Gate Valve · Flanged ASA 150",
+    "family": "Gate valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044604.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/ss-gate-valve-flanged-asa-150.png",
+    "asset_views": [
+      "/images/products/user-provided/ss-gate-valve-flanged-asa-150.png",
+      "reference/ss-gate-valve-flanged-asa-150-side.svg",
+      "reference/ss-gate-valve-flanged-asa-150-section.svg"
+    ]
+  },
+  {
+    "name": "SS Butterfly Valve",
+    "family": "Butterfly valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044631.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/ss-butterfly-valve.png",
+    "asset_views": [
+      "/images/products/user-provided/ss-butterfly-valve.png",
+      "reference/ss-butterfly-valve-side.svg",
+      "reference/ss-butterfly-valve-section.svg"
+    ]
+  },
+  {
+    "name": "Y-Type Strainer · SS / CS",
+    "family": "Strainers",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044537.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/cs-wcb-y-type-strainer-asa-150.png",
+    "asset_views": [
+      "/images/products/user-provided/cs-wcb-y-type-strainer-asa-150.png",
+      "reference/y-type-strainer-ss-cs-side.svg",
+      "reference/y-type-strainer-ss-cs-section.svg"
+    ]
+  },
+  {
+    "name": "Swing Check Valve · NRV",
+    "family": "Check valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 045357.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/ss-swing-check-valve-nrv.png",
+    "asset_views": [
+      "/images/products/user-provided/ss-swing-check-valve-nrv.png",
+      "reference/swing-check-valve-nrv-side.svg",
+      "reference/swing-check-valve-nrv-section.svg"
+    ]
+  },
+  {
+    "name": "Steam Trap Assemblies",
+    "family": "Steam traps",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044635.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/thermodynamic-steam-trap.png",
+    "asset_views": [
+      "/images/products/user-provided/thermodynamic-steam-trap.png",
+      "reference/steam-trap-assemblies-side.svg",
+      "reference/steam-trap-assemblies-section.svg"
+    ]
+  },
+  {
+    "name": "Forged Steel Globe Valve",
+    "family": "Forged steel valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044549.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/forged-steel-globe-valve.png",
+    "asset_views": [
+      "/images/products/user-provided/forged-steel-globe-valve.png",
+      "reference/forged-steel-globe-valve-side.svg",
+      "reference/forged-steel-globe-valve-section.svg"
+    ]
+  },
+  {
+    "name": "Rotary Joints",
+    "family": "Rotary joints",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044559.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/industrial-rotary-joint.png",
+    "asset_views": [
+      "/images/products/user-provided/industrial-rotary-joint.png",
+      "reference/rotary-joints-side.svg",
+      "reference/rotary-joints-section.svg"
+    ]
+  },
+  {
+    "name": "Sight Flow Indicators",
+    "family": "Sight flow indicators",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044545.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/double-window-sight-flow-indicator.png",
+    "asset_views": [
+      "/images/products/user-provided/double-window-sight-flow-indicator.png",
+      "reference/sight-flow-indicators-side.svg",
+      "reference/sight-flow-indicators-section.svg"
+    ]
+  },
+  {
+    "name": "Industrial Pressure Gauges",
+    "family": "Pressure gauges",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044554.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/industrial-pressure-gauge-reference.png",
+    "asset_views": [
+      "/images/products/user-provided/industrial-pressure-gauge-reference.png",
+      "reference/industrial-pressure-gauges-side.svg",
+      "reference/industrial-pressure-gauges-section.svg"
+    ]
+  },
+  {
+    "name": "Control Valves & Actuators",
+    "family": "Control valves",
+    "source_url": null,
+    "source_filename": "Screenshot 2026-12-09 044531.png",
+    "hosting": "Local user-provided primary product reference photo; exact model not independently verified.",
+    "local_file": "/images/products/user-provided/cs-wcb-diaphragm-operated-control-valve-asa-150.png",
+    "asset_views": [
+      "/images/products/user-provided/cs-wcb-diaphragm-operated-control-valve-asa-150.png",
+      "reference/control-valves-actuators-side.svg",
+      "reference/control-valves-actuators-section.svg"
+    ]
+  },
+  {
+    "name": "Plug Valves",
+    "family": "Plug valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/plug-valves-isometric.svg",
+    "asset_views": [
+      "reference/plug-valves-isometric.svg",
+      "reference/plug-valves-side.svg",
+      "reference/plug-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Knife Gate Valves",
+    "family": "Knife gate valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/knife-gate-valves-isometric.svg",
+    "asset_views": [
+      "reference/knife-gate-valves-isometric.svg",
+      "reference/knife-gate-valves-side.svg",
+      "reference/knife-gate-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Diaphragm Valves",
+    "family": "Diaphragm valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/diaphragm-valves-isometric.svg",
+    "asset_views": [
+      "reference/diaphragm-valves-isometric.svg",
+      "reference/diaphragm-valves-side.svg",
+      "reference/diaphragm-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Pinch Valves",
+    "family": "Pinch valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/pinch-valves-isometric.svg",
+    "asset_views": [
+      "reference/pinch-valves-isometric.svg",
+      "reference/pinch-valves-side.svg",
+      "reference/pinch-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Lift Check Valves",
+    "family": "Lift check valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/lift-check-valves-isometric.svg",
+    "asset_views": [
+      "reference/lift-check-valves-isometric.svg",
+      "reference/lift-check-valves-side.svg",
+      "reference/lift-check-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Wafer Check Valves",
+    "family": "Wafer check valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/wafer-check-valves-isometric.svg",
+    "asset_views": [
+      "reference/wafer-check-valves-isometric.svg",
+      "reference/wafer-check-valves-side.svg",
+      "reference/wafer-check-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Dual Plate Check Valves",
+    "family": "Dual plate check valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/dual-plate-check-valves-isometric.svg",
+    "asset_views": [
+      "reference/dual-plate-check-valves-isometric.svg",
+      "reference/dual-plate-check-valves-side.svg",
+      "reference/dual-plate-check-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Axial / Nozzle Check Valves",
+    "family": "Axial check valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/axial-nozzle-check-valves-isometric.svg",
+    "asset_views": [
+      "reference/axial-nozzle-check-valves-isometric.svg",
+      "reference/axial-nozzle-check-valves-side.svg",
+      "reference/axial-nozzle-check-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Pressure Reducing Valves",
+    "family": "Pressure reducing valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/pressure-reducing-valves-isometric.svg",
+    "asset_views": [
+      "reference/pressure-reducing-valves-isometric.svg",
+      "reference/pressure-reducing-valves-side.svg",
+      "reference/pressure-reducing-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Safety & Relief Valves",
+    "family": "Safety relief valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/safety-relief-valves-isometric.svg",
+    "asset_views": [
+      "reference/safety-relief-valves-isometric.svg",
+      "reference/safety-relief-valves-side.svg",
+      "reference/safety-relief-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Vacuum Relief Valves",
+    "family": "Vacuum relief valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/vacuum-relief-valves-isometric.svg",
+    "asset_views": [
+      "reference/vacuum-relief-valves-isometric.svg",
+      "reference/vacuum-relief-valves-side.svg",
+      "reference/vacuum-relief-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Solenoid Valves",
+    "family": "Solenoid valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/solenoid-valves-isometric.svg",
+    "asset_views": [
+      "reference/solenoid-valves-isometric.svg",
+      "reference/solenoid-valves-side.svg",
+      "reference/solenoid-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Needle Valves",
+    "family": "Needle valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/needle-valves-isometric.svg",
+    "asset_views": [
+      "reference/needle-valves-isometric.svg",
+      "reference/needle-valves-side.svg",
+      "reference/needle-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Gauge & Instrument Manifolds",
+    "family": "Manifold valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/gauge-instrument-manifolds-isometric.svg",
+    "asset_views": [
+      "reference/gauge-instrument-manifolds-isometric.svg",
+      "reference/gauge-instrument-manifolds-side.svg",
+      "reference/gauge-instrument-manifolds-section.svg"
+    ]
+  },
+  {
+    "name": "Monoflange & DBB Assemblies",
+    "family": "DBB and monoflange valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/monoflange-dbb-assemblies-isometric.svg",
+    "asset_views": [
+      "reference/monoflange-dbb-assemblies-isometric.svg",
+      "reference/monoflange-dbb-assemblies-side.svg",
+      "reference/monoflange-dbb-assemblies-section.svg"
+    ]
+  },
+  {
+    "name": "Basket Strainers",
+    "family": "Basket strainers",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/basket-strainers-isometric.svg",
+    "asset_views": [
+      "reference/basket-strainers-isometric.svg",
+      "reference/basket-strainers-side.svg",
+      "reference/basket-strainers-section.svg"
+    ]
+  },
+  {
+    "name": "Duplex Strainers",
+    "family": "Duplex strainers",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/duplex-strainers-isometric.svg",
+    "asset_views": [
+      "reference/duplex-strainers-isometric.svg",
+      "reference/duplex-strainers-side.svg",
+      "reference/duplex-strainers-section.svg"
+    ]
+  },
+  {
+    "name": "Thermostatic Steam Traps",
+    "family": "Thermostatic steam traps",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/thermostatic-steam-traps-isometric.svg",
+    "asset_views": [
+      "reference/thermostatic-steam-traps-isometric.svg",
+      "reference/thermostatic-steam-traps-side.svg",
+      "reference/thermostatic-steam-traps-section.svg"
+    ]
+  },
+  {
+    "name": "Float & Thermodynamic Steam Traps",
+    "family": "Steam trap variants",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/float-thermodynamic-steam-traps-isometric.svg",
+    "asset_views": [
+      "reference/float-thermodynamic-steam-traps-isometric.svg",
+      "reference/float-thermodynamic-steam-traps-side.svg",
+      "reference/float-thermodynamic-steam-traps-section.svg"
+    ]
+  },
+  {
+    "name": "Cryogenic Valves",
+    "family": "Cryogenic valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/cryogenic-valves-isometric.svg",
+    "asset_views": [
+      "reference/cryogenic-valves-isometric.svg",
+      "reference/cryogenic-valves-side.svg",
+      "reference/cryogenic-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Bellows Seal Valves",
+    "family": "Bellows seal valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/bellows-seal-valves-isometric.svg",
+    "asset_views": [
+      "reference/bellows-seal-valves-isometric.svg",
+      "reference/bellows-seal-valves-side.svg",
+      "reference/bellows-seal-valves-section.svg"
+    ]
+  },
+  {
+    "name": "Choke Valves",
+    "family": "Choke valves",
+    "source_url": null,
+    "hosting": "Local schematic SVGs; illustrative only, not approved product photography or drawings.",
+    "local_file": "reference/choke-valves-isometric.svg",
+    "asset_views": [
+      "reference/choke-valves-isometric.svg",
+      "reference/choke-valves-side.svg",
+      "reference/choke-valves-section.svg"
+    ]
+  }
+]

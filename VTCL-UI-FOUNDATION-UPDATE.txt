@@ -1,0 +1,21 @@
+VTCL — UI FOUNDATION UPDATE
+
+Included in this update
+- Restored Valson as a visible, responsive floating assistant on all routes. It uses the existing /api/vals-on endpoint and retains the source-aware fallback behaviour.
+- Increased readable copy, product descriptions, technical specification text, form labels and dashboard/portal/operations text sizes across desktop and mobile.
+- Replaced the visible V&T monogram with a text-only ValvTech wordmark in the public site, staff workspace, client login and client portal.
+- Replaced the active app/PWA icon reference with a text-only ValvTech wordmark SVG.
+- Added a product side-gallery layout. It shows the current reference photo and clearly labels missing side/section images and the missing 360/AR CAD model instead of faking angles.
+- Removed a known-broken low-resolution hero video source while retaining the HD/UHD video sources.
+- Added a direct Operations Console entry from the staff dashboard.
+- Updated the Supabase browser/server helpers to accept NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, while retaining the existing NEXT_PUBLIC_SUPABASE_ANON_KEY alias for backward compatibility.
+- Changed the displayed catalogue pricing field to “Request a quotation” rather than showing third-party market listing prices as if they were ValvTech offers.
+
+Important limits / next required inputs
+- Genuine 360-degree rotation and AR require approved per-product 3D models (GLB for web; USDZ for iOS AR) or a complete set of real turntable photographs. No fake 360 view is generated.
+- The current catalogue contains external reference image URLs. Replace these with approved, high-resolution ValvTech product photographs in managed product storage before a corporate production launch.
+- Existing operations APIs provide role-controlled reads and selected create/status actions. This update does not claim complete create/read/update/delete coverage for every ERP table. Full CRUD, approval workflows, audit logging and KPI calculations must be completed and tested against the actual database schema before production use.
+- This source update was syntax-checked for changed TypeScript/TSX files. A full Next.js build was not run in this environment because project dependencies are not installed here. Run `npm ci`, `npm run typecheck`, and `npm run build` in the user's C:\VTCL workspace before deploying.
+
+Security
+- The release archive excludes .history, local environment files, build output, node_modules and git metadata. Do not re-add .env.local or credential-bearing editor history to a shareable archive.

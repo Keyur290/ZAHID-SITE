@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[525],{8525:(e,i,s)=>{let r;s.d(i,{createSupabaseBrowserClient:()=>n});var t=s(979);function n(){if(r)return r;let e="https://nrhllijhmhecbffokssi.supabase.co",i="[REDACTED_SECRET]";if(!e||!i)throw Error("Missing Supabase public environment configuration.");return r=(0,t.createBrowserClient)(e,i)}}}]);

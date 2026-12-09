@@ -1,0 +1,40 @@
+VALVTECH REPAIR PACKAGE — 07 DECEMBER 2026
+
+Source inspected: VTCL(3).zip (uploaded 06 Dec 2026), prior public-assets package,
+202611150002_valvtech_production_compatibility.sql, and enterprise-workflows.sql.
+
+Implemented in this package:
+- Restored lib/supabase/server.ts using the archived server-helper implementation,
+  with validated env config, Next.js cookie adapter, user/profile lookup and role helper.
+- Restored public raster brand/PWA assets and added public/sw.js.
+- Reworked website enquiry POST to require a valid Supabase bearer session, confirmed
+  email matching the submitted address, and a customer profile before server-only insert.
+- Reworked homepage enquiry form to send and verify email OTP at submission time.
+- Corrected MFA step-up handling for existing verified TOTP factors and stale pending
+  factors; fixed string status comparison typing; added a workspace continuation link.
+- Added MFA redirect handling to the management dashboard.
+- Routed quotation status updates through vt_transition_quotation.
+- Added role/workflow RLS hardening SQL and a read-only schema verification SQL.
+- Fixed the literal backslash-n before the vt_transition_dispatch GRANT in the enterprise SQL.
+
+Static checks performed:
+- 24 TypeScript/TSX source files parsed; 0 syntax diagnostics.
+- All local relative and @/ imports resolve to files in the package.
+- Public manifest and product source manifest are present.
+
+Not verified:
+- npm ci did not complete because the package registry was unreachable and a required
+  package was not cached. Consequently Next.js typecheck/build could not be run here.
+- No Supabase URL/keys or live project access were supplied. Email delivery, Auth OTP,
+  staff login, MFA AAL2, RLS, policies and commercial RPC transactions were not live-tested.
+- The actual grinding MP4 was not included in the archive and could not be downloaded in
+  this network-restricted environment. The hero has remote 4K/1080p/540p sources and a poster;
+  self-host a licensed MP4 at public/media/hero-grinding.mp4 for deterministic local playback.
+
+Required before client demo:
+1. Configure .env.local from .env.example.
+2. Configure Supabase Magic Link email template to send {{ .Token }} OTP codes.
+3. Confirm migration state; apply only missing base/enterprise migrations, then apply
+   supabase/20261207_role_workflow_hardening.sql.
+4. Run supabase/verify-commercial-schema.sql; all required objects must show is_present=true.
+5. Run npm ci, npm run typecheck, npm run build, then exercise the release test plan.

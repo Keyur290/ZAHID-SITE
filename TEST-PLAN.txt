@@ -1,0 +1,59 @@
+VALVTECH WORKFLOW TEST PLAN
+===========================
+
+Use separate real accounts for admin, sales, engineer, production, inventory, quality,
+and customer. Never validate permissions using only the administrator account.
+
+AUTH / MFA
+[ ] Admin can sign in, enrol TOTP and reach /operations only after AAL2.
+[ ] Staff with no verified TOTP is redirected to /auth/mfa.
+[ ] Staff API calls with AAL1 receive 403 MFA_REQUIRED.
+[ ] Customer cannot reach /operations or /api/team/invite.
+[ ] Expired/revoked factor cannot satisfy AAL2.
+[ ] Recovery email uses the production HTTPS callback.
+[ ] Invalid/expired recovery session cannot update a password.
+
+QUOTATIONS
+[ ] Sales creates a quotation with multiple line items and tax rates.
+[ ] Totals match line totals + calculated tax.
+[ ] Engineer can read quotations but cannot create/change them.
+[ ] Sales can submit for review; admin controls final commercial status.
+[ ] Customer cannot read internal quotation rows through the operational API.
+
+INVENTORY
+[ ] Inventory role can add a material and post receipt, issue, return and adjustment.
+[ ] Issue above available balance is rejected with no partial movement.
+[ ] Two simultaneous issues cannot overspend stock (advisory transaction lock).
+[ ] Movement update/delete is rejected; correction is a new compensating movement.
+[ ] Sales and engineer cannot post inventory.
+
+WORK ORDERS
+[ ] Engineer creates/releases a work order.
+[ ] Production transitions released -> in_progress -> on_hold/in_progress -> completed.
+[ ] Invalid transitions are rejected.
+[ ] Work-order planned/completed quantities are checked by supervisor procedure.
+[ ] Engineer cannot sign quality inspection unless also quality/admin.
+
+QUALITY
+[ ] Quality creates a pass/conditional/fail inspection and signs with their name.
+[ ] Fail requires corrective action.
+[ ] Signed inspection is immutable for non-admin roles.
+[ ] Admin correction is separately recorded and approved (manual controlled process).
+
+DISPATCH
+[ ] Inventory/sales creates dispatch linked to a work order.
+[ ] Quantity cannot exceed completed less already dispatched quantity.
+[ ] Dispatch progresses planned -> packed -> dispatched -> delivered.
+[ ] Cancelled/returned records are not counted as active shipped quantities.
+[ ] Carrier and tracking reference are recorded.
+
+INVITATIONS
+[ ] Admin with AAL2 invites staff; email arrives.
+[ ] Sales/other staff cannot invite or assign roles.
+[ ] Customer cannot invite.
+[ ] Service role key is absent from client bundles and browser network payloads.
+[ ] Profile assignment failure rolls back invited Auth user.
+[ ] Role is never accepted from user-editable app metadata.
+
+NOTE: This checklist is not marked passed by the code-generation process. Execute it
+against a staging Supabase project and record evidence before production release.

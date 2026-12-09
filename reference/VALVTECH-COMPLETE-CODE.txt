@@ -1,0 +1,1615 @@
+VALVTECH AUTHENTICATED DASHBOARD, CLIENT LOGIN & ROLE-CONTROLLED CRUD
+=====================================================================
+Each section below is a complete file. Save it at the exact path shown.
+
+
+==========================================================================================
+FILE: VALVTECH-AUTH-CRUD-SETUP.txt
+==========================================================================================
+VALVTECH — AUTHENTICATED CLIENT PORTAL + ROLE-CONTROLLED CRUD
+============================================================
+
+FILE PLACEMENT
+--------------
+Copy each file to the exact path shown:
+
+lib/supabase/server.ts                 -> lib/supabase/server.ts
+lib/supabase/client.ts                 -> lib/supabase/client.ts
+app/auth/page.tsx                      -> app/auth/page.tsx
+app/auth/auth.css                      -> app/auth/auth.css
+app/auth/callback/                     -> not required for password login
+app/api/auth/me/route.ts               -> app/api/auth/me/route.ts
+app/api/products/route.ts              -> app/api/products/route.ts
+app/api/enquiries/route.ts             -> app/api/enquiries/route.ts
+app/manage/page.tsx                    -> app/manage/page.tsx
+app/manage/manage.css                  -> app/manage/manage.css
+app/portal/page.tsx                    -> app/portal/page.tsx
+app/portal/portal.css                  -> app/portal/portal.css
+supabase/role-access-patch.sql         -> supabase/role-access-patch.sql
+
+DEPENDENCY
+----------
+Install the Supabase SSR package:
+
+  npm install @supabase/ssr
+
+The existing project already uses @supabase/supabase-js. Keep it.
+
+ENVIRONMENT VARIABLES
+---------------------
+Set these in local .env.local and in Cloudflare Worker secrets/vars:
+
+  NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+
+Server-side public enquiry intake also requires:
+
+  SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+  SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+
+IMPORTANT:
+- Never prefix the service role key with NEXT_PUBLIC_.
+- Never put the service role key in React/client components.
+- Store it as a server-side Cloudflare secret, not a plain public variable.
+- The browser uses only the publishable/anon key and a Supabase Auth session.
+- API read/write calls use the signed-in user's cookie session and are checked again by RLS.
+
+PACKAGE.JSON
+------------
+Add this dependency under "dependencies":
+
+  "@supabase/ssr": "^0.6.1"
+
+Then run npm install. If npm resolves a newer compatible version, keep the installed version in package-lock.json.
+
+DATABASE
+--------
+1. Your consolidated migration must already be applied:
+   202611150002_valvtech_production_compatibility.sql
+
+2. Run supabase/role-access-patch.sql in Supabase SQL Editor.
+
+3. In Supabase Authentication settings:
+   - Enable Email + Password.
+   - Disable public sign-ups if accounts should be invitation/admin provisioned only.
+   - Set the production Site URL to your actual HTTPS domain.
+   - Add https://YOUR_DOMAIN/auth to allowed redirect URLs if needed.
+   - Configure SMTP before sending production invitations/password recovery emails.
+
+ROLE MODEL
+----------
+admin       Full product administration; enquiry read/update/delete.
+engineer    Product create/read/update/delete; no enquiry administration.
+sales       Enquiry read/update; cannot administer product catalogue.
+quality     No product or enquiry CRUD in this starter dashboard.
+production  No product or enquiry CRUD in this starter dashboard.
+inventory   No product or enquiry CRUD in this starter dashboard.
+analyst     No product or enquiry CRUD in this starter dashboard.
+customer    Client portal; can read only enquiries linked to their own auth UID.
+
+The database migration's existing RLS policies remain the final enforcement layer.
+Do not assign a role from browser form data or user-editable metadata.
+
+FIRST ADMIN BOOTSTRAP
+---------------------
+1. Create the intended administrator account from Supabase Dashboard >
+   Authentication > Users (or send a trusted invitation).
+2. Copy that user's Auth UID.
+3. Run this statement in Supabase SQL Editor, replacing the UUID:
+
+  update public.profiles
+  set role = 'admin'
+  where id = 'YOUR_AUTH_USER_UUID';
+
+The profiles trigger creates the default customer profile after Auth signup.
+Only a trusted administrator/database operator should assign staff roles.
+Never create a public "choose your role" registration form.
+
+CLIENT ACCOUNTS
+---------------
+Create/invite the client in Supabase Auth. Their profile defaults to role=customer.
+Set full_name and company on public.profiles from the trusted admin workflow.
+The client signs in at /auth and is redirected to /portal.
+Only enquiries whose customer_id matches their Auth UID appear in the portal.
+A signed-in customer submitting the website enquiry form is linked automatically.
+
+TEAM ACCESS
+-----------
+Create/invite staff users in Supabase Auth, then assign their role in the trusted
+Supabase SQL Editor. They sign in at /auth and are redirected to /manage.
+Product access is limited to admin/engineer. Enquiry access is limited to admin/sales.
+
+SECURITY NOTES
+--------------
+- No service role key is used for product CRUD or staff enquiry CRUD.
+- All staff CRUD calls use the authenticated user's Supabase cookie session.
+- Supabase RLS policies enforce table-level access even if someone bypasses the UI.
+- Only the server-side public enquiry intake uses the service role key, for INSERT only.
+- Public users cannot read enquiries.
+- Customers cannot list another customer's enquiries.
+- Customers cannot update/delete enquiries.
+- Sales can update enquiry status but cannot delete.
+- Only admin can delete enquiries.
+- Only admin/engineer can manage products, subject to the existing database policies.
+- Role changes are not exposed in this UI.
+
+TEST
+----
+From PowerShell in C:\VTCL:
+
+  npm install @supabase/ssr
+  npm run typecheck
+  npm run build
+
+Test these cases before production:
+1. Anonymous visitor can view published catalogue and submit an enquiry.
+2. Anonymous visitor cannot GET /api/enquiries or POST/PATCH/DELETE products.
+3. Customer sees only their own linked enquiries at /portal.
+4. Customer cannot access /manage or update/delete records.
+5. Sales can read/update enquiry status but cannot delete enquiries or edit products.
+6. Engineer can CRUD products but cannot read/manage enquiries.
+7. Admin can CRUD products and read/update/delete enquiries.
+8. A user cannot promote their own role by editing profile metadata or browser requests.
+
+LIMITATIONS / HONEST SCOPE
+--------------------------
+This delivery implements login, session verification, the customer portal,
+product CRUD, enquiry management and role-specific dashboard access.
+It does not yet implement quotation approval workflows, inventory transactions,
+work-order execution, quality inspection sign-offs, dispatch, audit-log event
+capture, MFA enforcement, password reset UI, or invitation administration.
+Those require dedicated screens, policies and tested workflows before being
+represented as operational features.
+
+==========================================================================================
+FILE: app/api/auth/me/route.ts
+==========================================================================================
+import { NextResponse } from "next/server";
+import { getAuthenticatedContext } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const { user, profile } = await getAuthenticatedContext();
+
+    if (!user) {
+      return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    }
+
+    if (!profile) {
+      return NextResponse.json(
+        { error: "Your account profile is not provisioned. Contact ValvTech support." },
+        { status: 403 }
+      );
+    }
+
+    return NextResponse.json({
+      user: {
+        id: user.id,
+        email: user.email,
+      },
+      profile,
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unable to verify session.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+==========================================================================================
+FILE: app/api/enquiries/route.ts
+==========================================================================================
+import { NextRequest, NextResponse } from "next/server";
+import {
+  getAuthenticatedContext,
+  isOneOf,
+} from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+const STAFF_ROLES = ["admin", "sales"] as const;
+const VALID_STATUSES = ["new", "assigned", "in_progress", "quoted", "closed", "spam"] as const;
+
+function cleanText(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function sameOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (!origin || !host) return true;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+async function requireStaff() {
+  const context = await getAuthenticatedContext();
+
+  if (!context.user) {
+    return { context, response: NextResponse.json({ error: "Sign in is required." }, { status: 401 }) };
+  }
+  if (!context.profile || !isOneOf(context.profile.role, STAFF_ROLES)) {
+    return { context, response: NextResponse.json({ error: "Sales or administrator access is required." }, { status: 403 }) };
+  }
+  return { context, response: null };
+}
+
+async function databaseError(error: { message: string }) {
+  return NextResponse.json({ error: error.message }, { status: 400 });
+}
+
+// Staff can read all enquiries allowed by RLS. Customers can read only their
+// own linked records. Anonymous visitors cannot read enquiry records.
+export async function GET() {
+  try {
+    const context = await getAuthenticatedContext();
+    if (!context.user || !context.profile) {
+      return NextResponse.json({ error: "Sign in is required." }, { status: 401 });
+    }
+
+    let query = context.supabase
+      .from("enquiries")
+      .select("id,name,email,company,need,message,status,assigned_to,customer_id,source,created_at,updated_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (context.profile.role === "customer") {
+      query = query.eq("customer_id", context.user.id);
+    } else if (!isOneOf(context.profile.role, STAFF_ROLES)) {
+      return NextResponse.json({ error: "Your account cannot view enquiries." }, { status: 403 });
+    }
+
+    const { data, error } = await query;
+    if (error) return databaseError(error);
+    return NextResponse.json(data ?? []);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to load enquiries.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+// Public intake is the only operation here that uses the server-only service
+// role key. It never returns private records and is never sent to the browser.
+export async function POST(request: NextRequest) {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: "Request origin not allowed." }, { status: 403 });
+  }
+
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return NextResponse.json({ error: "Enquiry intake is not configured." }, { status: 503 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid enquiry payload." }, { status: 400 });
+  }
+
+  // Simple honeypot. Bots that fill this hidden field receive a generic success.
+  if (cleanText(body.website, 200)) {
+    return NextResponse.json({ success: true }, { status: 201 });
+  }
+
+  const name = cleanText(body.name, 120);
+  const email = cleanText(body.email, 240).toLowerCase();
+  const company = cleanText(body.company, 180);
+  const need = cleanText(body.need, 500);
+  const message = cleanText(body.message, 5000);
+
+  if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || need.length < 2 || message.length < 8) {
+    return NextResponse.json(
+      { error: "Provide a valid name, business email, requirement and application details." },
+      { status: 400 }
+    );
+  }
+
+  let customerId: string | null = null;
+  try {
+    const session = await getAuthenticatedContext();
+    if (session.user && session.profile?.role === "customer") {
+      customerId = session.user.id;
+    }
+  } catch {
+    // Public enquiry submission remains available without a signed-in account.
+  }
+
+  const response = await fetch(`${url.replace(/\/$/, "")}/rest/v1/enquiries`, {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify({
+      name,
+      email,
+      company: company || null,
+      need,
+      message,
+      customer_id: customerId,
+      source: "website",
+    }),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    return NextResponse.json(
+      { error: detail || "Unable to save enquiry." },
+      { status: response.status >= 400 && response.status < 600 ? response.status : 502 }
+    );
+  }
+
+  return NextResponse.json({ success: true }, { status: 201 });
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: "Request origin not allowed." }, { status: 403 });
+  }
+
+  const auth = await requireStaff();
+  if (auth.response) return auth.response;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid update payload." }, { status: 400 });
+  }
+
+  const id = cleanText(body.id, 80);
+  const status = cleanText(body.status, 30);
+  if (!id || !VALID_STATUSES.includes(status as (typeof VALID_STATUSES)[number])) {
+    return NextResponse.json({ error: "A valid enquiry ID and status are required." }, { status: 400 });
+  }
+
+  const updates: { status: string; assigned_to?: string | null } = { status };
+  if ("assigned_to" in body) {
+    updates.assigned_to = body.assigned_to === null || body.assigned_to === ""
+      ? null
+      : cleanText(body.assigned_to, 80) || null;
+  }
+
+  const { data, error } = await auth.context.supabase
+    .from("enquiries")
+    .update(updates)
+    .eq("id", id)
+    .select("id,name,email,company,need,message,status,assigned_to,created_at,updated_at")
+    .maybeSingle();
+
+  if (error) return databaseError(error);
+  if (!data) return NextResponse.json({ error: "Enquiry not found or access denied." }, { status: 404 });
+  return NextResponse.json(data);
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: "Request origin not allowed." }, { status: 403 });
+  }
+
+  const auth = await getAuthenticatedContext();
+  if (!auth.user) return NextResponse.json({ error: "Sign in is required." }, { status: 401 });
+  if (auth.profile?.role !== "admin") {
+    return NextResponse.json({ error: "Administrator access is required to delete enquiries." }, { status: 403 });
+  }
+
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Enquiry ID is required." }, { status: 400 });
+
+  const { error, count } = await auth.supabase
+    .from("enquiries")
+    .delete({ count: "exact" })
+    .eq("id", id);
+
+  if (error) return databaseError(error);
+  if (!count) return NextResponse.json({ error: "Enquiry not found or access denied." }, { status: 404 });
+  return NextResponse.json({ success: true });
+}
+
+==========================================================================================
+FILE: app/api/products/route.ts
+==========================================================================================
+import { NextRequest, NextResponse } from "next/server";
+import {
+  getAuthenticatedContext,
+  isOneOf,
+} from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+const PRODUCT_ROLES = ["admin", "engineer"] as const;
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 150);
+}
+
+function text(value: unknown, max = 5000) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function stringArray(value: unknown) {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean).slice(0, 80);
+  }
+  if (typeof value === "string") {
+    return value.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 80);
+  }
+  return [];
+}
+
+function productPayload(body: Record<string, unknown>) {
+  const name = text(body.name, 180);
+  const suppliedSlug = text(body.slug, 180);
+
+  return {
+    name,
+    slug: suppliedSlug ? slugify(suppliedSlug) : slugify(name),
+    sku: text(body.sku, 100) || null,
+    category: text(body.category, 120) || null,
+    summary: text(body.summary, 500) || null,
+    description: text(body.description, 5000) || null,
+    material: text(body.material, 180) || null,
+    pressure_rating: text(body.pressure_rating, 120) || null,
+    temperature_rating: text(body.temperature_rating, 120) || null,
+    connection_type: text(body.connection_type, 180) || null,
+    material_options: stringArray(body.material_options ?? body.material),
+    size_range: text(body.size_range, 120) || null,
+    pressure_class: text(body.pressure_class ?? body.pressure_rating, 120) || null,
+    end_connections: stringArray(body.end_connections ?? body.connection_type),
+    standards: stringArray(body.standards),
+    datasheet_path: text(body.datasheet_path, 500) || null,
+    specifications:
+      body.specifications && typeof body.specifications === "object"
+        ? body.specifications
+        : {},
+    images: stringArray(body.images),
+    status: body.status === "published" || body.status === "archived" ? body.status : "draft",
+    is_active: body.status === "published",
+  };
+}
+
+async function authorised(allowed: readonly string[]) {
+  const context = await getAuthenticatedContext();
+
+  if (!context.user) {
+    return {
+      response: NextResponse.json({ error: "Sign in is required." }, { status: 401 }),
+      context,
+    };
+  }
+
+  if (!context.profile || !isOneOf(context.profile.role, allowed)) {
+    return {
+      response: NextResponse.json({ error: "Your account does not have permission for this operation." }, { status: 403 }),
+      context,
+    };
+  }
+
+  return { response: null, context };
+}
+
+export async function GET() {
+  try {
+    const { supabase } = await getAuthenticatedContext();
+    // RLS returns published products to public visitors and the authorised
+    // catalogue scope to staff. No service-role key is used for reads.
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .order("name", { ascending: true })
+      .limit(500);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json(data ?? []);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to load products.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await authorised(PRODUCT_ROLES);
+  if (auth.response) return auth.response;
+
+  try {
+    const body = await request.json();
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid product payload." }, { status: 400 });
+    }
+
+    const payload = productPayload(body as Record<string, unknown>);
+    if (payload.name.length < 2 || payload.slug.length < 2) {
+      return NextResponse.json({ error: "Product name is required." }, { status: 400 });
+    }
+
+    const { data, error } = await auth.context.supabase
+      .from("products")
+      .insert(payload)
+      .select("*")
+      .single();
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json(data, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to create product.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await authorised(PRODUCT_ROLES);
+  if (auth.response) return auth.response;
+
+  try {
+    const body = await request.json();
+    const id = text(body?.id, 80);
+    if (!id) return NextResponse.json({ error: "Product ID is required." }, { status: 400 });
+
+    const payload = productPayload(body as Record<string, unknown>);
+    if (payload.name.length < 2 || payload.slug.length < 2) {
+      return NextResponse.json({ error: "Product name is required." }, { status: 400 });
+    }
+
+    const { data, error } = await auth.context.supabase
+      .from("products")
+      .update(payload)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (!data) return NextResponse.json({ error: "Product not found or access denied." }, { status: 404 });
+    return NextResponse.json(data);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to update product.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = await authorised(["admin", "engineer"]);
+  if (auth.response) return auth.response;
+
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Product ID is required." }, { status: 400 });
+
+  const { error, count } = await auth.context.supabase
+    .from("products")
+    .delete({ count: "exact" })
+    .eq("id", id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!count) return NextResponse.json({ error: "Product not found or access denied." }, { status: 404 });
+  return NextResponse.json({ success: true });
+}
+
+==========================================================================================
+FILE: app/auth/auth.css
+==========================================================================================
+.vt-auth-shell{min-height:100svh;display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,1fr);background:#f7f8fa;color:#14263b}
+.vt-auth-panel{width:min(100%,520px);margin:auto;padding:64px 54px}
+.vt-auth-brand{display:inline-flex;align-items:center;gap:13px;text-decoration:none;color:#132943;margin-bottom:72px}
+.vt-auth-mark{width:43px;height:43px;display:grid;place-items:center;border:1.5px solid #bd9850;color:#bd9850;font-weight:800;font-size:19px;letter-spacing:-2px}
+.vt-auth-mark span{color:#bd9850}
+.vt-auth-word{font-size:23px;font-weight:750;letter-spacing:-.7px}
+.vt-auth-kicker{display:flex;align-items:center;gap:9px;color:#9b7a3d;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:17px}
+.vt-auth-kicker span{width:22px;height:2px;background:#bd9850}
+.vt-auth-panel h1{font-size:clamp(38px,5vw,54px);line-height:1.04;letter-spacing:-2px;margin:0 0 14px;color:#14263b}
+.vt-auth-intro{font-size:15px;line-height:1.75;color:#667487;max-width:390px;margin:0 0 34px}
+.vt-auth-form{display:grid;gap:10px}
+.vt-auth-form label{font-size:12px;font-weight:750;color:#263a50;margin-top:8px}
+.vt-auth-form input{height:51px;border:1px solid #d9dfe6;border-radius:3px;background:#fff;padding:0 14px;color:#15283d;font:inherit;outline:none}
+.vt-auth-form input:focus{border-color:#b58b42;box-shadow:0 0 0 3px #b58b421c}
+.vt-password-wrap{position:relative}
+.vt-password-wrap input{width:100%;padding-right:48px}
+.vt-password-toggle{position:absolute;right:7px;top:6px;width:39px;height:39px;border:0;background:transparent;color:#6b7888;display:grid;place-items:center;cursor:pointer}
+.vt-auth-submit{margin-top:15px;height:52px;border:0;border-radius:3px;background:#142b45;color:white;font-weight:750;letter-spacing:.2px;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer}
+.vt-auth-submit:hover{background:#203e5e}
+.vt-auth-submit:disabled{opacity:.65;cursor:wait}
+.vt-auth-error{padding:12px 13px;background:#fff0ee;border:1px solid #f1c3bd;color:#a33b30;font-size:13px;line-height:1.5}
+.vt-auth-security{display:flex;gap:10px;align-items:center;margin-top:28px;color:#52677d;font-size:12px;line-height:1.5}
+.vt-auth-security svg{color:#b28a42;flex:none}
+.vt-auth-help{margin-top:27px;color:#8490a0;font-size:11px;line-height:1.7}
+.vt-auth-aside{position:relative;overflow:hidden;min-height:100svh;background:linear-gradient(135deg,#0e2034,#1d3b58 62%,#101f30);color:white;display:flex;align-items:flex-end;padding:clamp(36px,6vw,82px)}
+.vt-auth-aside-grid{position:absolute;inset:0;opacity:.13;background-image:linear-gradient(#ffffff26 1px,transparent 1px),linear-gradient(90deg,#ffffff26 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(135deg,black,transparent 78%)}
+.vt-auth-aside:before{content:"";position:absolute;width:460px;height:460px;border:1px solid #c7a45e55;border-radius:50%;right:-140px;top:12%;box-shadow:0 0 0 55px #c7a45e0d,0 0 0 110px #c7a45e09}
+.vt-auth-aside-copy,.vt-auth-aside-foot{position:relative;z-index:1}
+.vt-auth-aside-copy>span{font-size:10px;letter-spacing:2px;color:#d0b477;font-weight:800}
+.vt-auth-aside-copy h2{max-width:560px;font-size:clamp(42px,5vw,68px);letter-spacing:-2.5px;line-height:1.04;margin:22px 0}
+.vt-auth-aside-copy p{max-width:440px;color:#c0ccd8;font-size:15px;line-height:1.8}
+.vt-auth-aside-foot{position:absolute;bottom:30px;right:38px;display:flex;align-items:center;gap:9px;font-size:9px;letter-spacing:1.6px;color:#c6b17e}
+@media(max-width:850px){.vt-auth-shell{grid-template-columns:1fr}.vt-auth-panel{padding:38px 26px 50px}.vt-auth-brand{margin-bottom:48px}.vt-auth-aside{min-height:340px;padding:36px 28px}.vt-auth-aside-foot{bottom:17px;right:20px}.vt-auth-aside-copy h2{font-size:42px}}
+
+==========================================================================================
+FILE: app/auth/page.tsx
+==========================================================================================
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { LockKeyhole, Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./auth.css";
+
+export default function ClientLoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active) return;
+        const role = data.profile?.role;
+        router.replace(role === "customer" ? "/portal" : "/manage");
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) throw signInError;
+
+      const response = await fetch("/api/auth/me", { cache: "no-store" });
+      const data = await response.json();
+
+      if (!response.ok) {
+        await supabase.auth.signOut();
+        throw new Error(data.error || "Your account is not authorised.");
+      }
+
+      router.replace(
+        data.profile.role === "customer" ? "/portal" : "/manage"
+      );
+      router.refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to sign in. Check your credentials and try again."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="vt-auth-shell">
+      <section className="vt-auth-panel">
+        <a className="vt-auth-brand" href="/" aria-label="ValvTech home">
+          <span className="vt-auth-mark">V<span>T</span></span>
+          <span className="vt-auth-word">ValvTech</span>
+        </a>
+
+        <div className="vt-auth-kicker">
+          <span /> SECURE ACCESS
+        </div>
+        <h1>Welcome back.</h1>
+        <p className="vt-auth-intro">
+          Sign in to your ValvTech client account or authorised team workspace.
+        </p>
+
+        <form className="vt-auth-form" onSubmit={handleSubmit}>
+          <label htmlFor="vt-login-email">Business email</label>
+          <input
+            id="vt-login-email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="name@company.com"
+            required
+          />
+
+          <label htmlFor="vt-login-password">Password</label>
+          <div className="vt-password-wrap">
+            <input
+              id="vt-login-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              required
+            />
+            <button
+              type="button"
+              className="vt-password-toggle"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+
+          {error && <div className="vt-auth-error" role="alert">{error}</div>}
+
+          <button className="vt-auth-submit" type="submit" disabled={busy}>
+            {busy ? "Verifying access…" : "Sign in"}
+            {!busy && <ArrowRight size={17} />}
+          </button>
+        </form>
+
+        <div className="vt-auth-security">
+          <ShieldCheck size={18} />
+          <span>Protected by authenticated sessions and role-based access.</span>
+        </div>
+        <p className="vt-auth-help">
+          Need an account or password reset? Contact your ValvTech account
+          administrator. New public self-registration is intentionally disabled.
+        </p>
+      </section>
+
+      <aside className="vt-auth-aside">
+        <div className="vt-auth-aside-grid" />
+        <div className="vt-auth-aside-copy">
+          <span>FLOW CONTROL · ENGINEERING · OPERATIONS</span>
+          <h2>Precision in every connection.</h2>
+          <p>
+            A single workspace for product information, customer enquiries and
+            controlled business operations.
+          </p>
+        </div>
+        <div className="vt-auth-aside-foot">
+          <LockKeyhole size={16} /> VALVTECH SECURE WORKSPACE
+        </div>
+      </aside>
+    </main>
+  );
+}
+
+==========================================================================================
+FILE: app/manage/manage.css
+==========================================================================================
+.vt-admin-shell{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr);background:#f4f6f8;color:#172b41}
+.vt-admin-sidebar{background:#10243a;color:#d9e1e9;padding:27px 17px 20px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.vt-admin-brand{display:flex;align-items:center;gap:12px;padding:0 9px 34px;color:#fff;text-decoration:none;font-size:17px;font-weight:800;letter-spacing:-.4px}
+.vt-admin-brand small{display:block;font-size:8px;letter-spacing:1.7px;color:#b9a16c;margin-top:4px;font-weight:700}
+.vt-admin-mark{width:39px;height:39px;display:grid;place-items:center;border:1px solid #c3a15f;color:#c3a15f;font-size:17px;letter-spacing:-2px}
+.vt-admin-mark span{color:#c3a15f}
+.vt-admin-nav-label{font-size:9px;letter-spacing:1.8px;font-weight:800;color:#8494a6;padding:0 11px 12px}
+.vt-admin-sidebar nav{display:grid;gap:5px}
+.vt-admin-sidebar nav button{border:0;background:transparent;color:#b9c5d0;text-align:left;padding:12px 11px;border-radius:4px;display:flex;align-items:center;gap:12px;font-size:12px;font-weight:650;cursor:pointer}
+.vt-admin-sidebar nav button:hover,.vt-admin-sidebar nav button.active{background:#ffffff12;color:#fff}
+.vt-admin-sidebar nav button.active{box-shadow:inset 2px 0 #c5a362}
+.vt-admin-sidebar-foot{margin-top:auto;display:flex;align-items:center;gap:9px;padding:14px 10px;color:#b9a16c;font-size:10px;border-top:1px solid #ffffff18}
+.vt-admin-main{min-width:0}
+.vt-admin-topbar{height:92px;background:#fff;border-bottom:1px solid #e5e9ed;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,4vw,52px)}
+.vt-admin-eyebrow,.vt-admin-welcome>div>span,.vt-admin-section-head span,.vt-admin-table-title span{font-size:9px;letter-spacing:1.8px;color:#a1844d;font-weight:850}
+.vt-admin-topbar h1{font-size:22px;letter-spacing:-.6px;margin:5px 0 0;color:#142a41}
+.vt-admin-user{display:flex;align-items:center;gap:10px}
+.vt-admin-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#e9edf1;color:#203a55;font-weight:800}
+.vt-admin-user strong,.vt-admin-user small{display:block}
+.vt-admin-user strong{font-size:11px;color:#23384d}
+.vt-admin-user small{font-size:9px;letter-spacing:1px;color:#9a8358;margin-top:3px}
+.vt-admin-user>button,.vt-admin-icon-button{width:35px;height:35px;display:grid;place-items:center;border:1px solid #e3e8ed;background:#fff;color:#53677b;border-radius:3px;cursor:pointer;margin-left:8px}
+.vt-admin-content{padding:30px clamp(20px,4vw,52px) 55px;max-width:1500px;margin:auto}
+.vt-admin-welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:25px}
+.vt-admin-welcome h2{font-size:26px;letter-spacing:-.8px;margin:8px 0;color:#152b42}
+.vt-admin-welcome p{margin:0;color:#728093;font-size:12px}
+.vt-admin-primary,.vt-admin-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:0 15px;border-radius:3px;font-size:11px;font-weight:750;cursor:pointer}
+.vt-admin-primary{background:#17324e;border:1px solid #17324e;color:#fff}
+.vt-admin-primary:hover{background:#244966}
+.vt-admin-primary:disabled{opacity:.6;cursor:wait}
+.vt-admin-secondary{background:#fff;border:1px solid #dce2e8;color:#354b61}
+.vt-admin-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:34px}
+.vt-admin-stat{background:#fff;border:1px solid #e6eaee;border-radius:4px;padding:20px 21px;position:relative;min-height:122px}
+.vt-admin-stat>span{font-size:9px;letter-spacing:1.5px;color:#8290a0;font-weight:800}
+.vt-admin-stat>strong{display:block;font-size:30px;letter-spacing:-1px;color:#18334e;margin-top:10px;text-transform:capitalize}
+.vt-admin-stat>strong.role-value{font-size:20px}
+.vt-admin-stat>small{font-size:10px;color:#8491a0}
+.vt-admin-stat>svg{position:absolute;right:19px;top:20px;color:#c1a16a;width:19px;height:19px}
+.vt-admin-section-head,.vt-admin-table-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vt-admin-section-head h3,.vt-admin-table-title h3{font-size:17px;letter-spacing:-.4px;margin:5px 0 0;color:#1a3047}
+.vt-admin-section-head button{display:flex;align-items:center;gap:5px;background:none;border:0;color:#8b7040;font-size:11px;font-weight:750;cursor:pointer}
+.vt-admin-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:15px 0 30px}
+.vt-admin-module-grid>a,.vt-admin-module-grid>button{min-height:155px;background:#fff;border:1px solid #e5e9ed;border-radius:4px;padding:18px;text-align:left;text-decoration:none;color:#1b344e;display:flex;flex-direction:column;align-items:flex-start;gap:9px;position:relative;cursor:pointer}
+.vt-admin-module-grid>a>svg:first-child,.vt-admin-module-grid>button>svg:first-child{color:#b28d4f;width:20px;height:20px}
+.vt-admin-module-grid>a>strong,.vt-admin-module-grid>button>strong{font-size:13px}
+.vt-admin-module-grid>a>span,.vt-admin-module-grid>button>span{font-size:11px;line-height:1.6;color:#758294;max-width:240px}
+.vt-admin-module-grid>a>svg:last-child,.vt-admin-module-grid>button>svg:last-child{position:absolute;right:16px;top:16px;width:15px;color:#9ba6b1}
+.vt-admin-table-card{background:#fff;border:1px solid #e5e9ed;border-radius:4px;margin-top:17px;overflow:hidden}
+.vt-admin-table-title{padding:18px 20px;border-bottom:1px solid #edf0f2}
+.vt-admin-table-title h3 small{font-size:11px;color:#98a2ad;font-weight:500}
+.vt-admin-table-scroll{width:100%;overflow-x:auto}
+.vt-admin-table-scroll table{width:100%;border-collapse:collapse;min-width:760px}
+.vt-admin-table-scroll th{text-align:left;background:#f8f9fa;color:#7f8b99;font-size:9px;letter-spacing:1.2px;padding:12px 17px;font-weight:850;white-space:nowrap}
+.vt-admin-table-scroll td{padding:14px 17px;border-top:1px solid #eef0f2;font-size:11px;color:#536477;vertical-align:middle}
+.vt-admin-table-scroll td strong,.vt-admin-table-scroll td small{display:block}
+.vt-admin-table-scroll td strong{color:#263b51;font-size:11px;font-weight:750}
+.vt-admin-table-scroll td small{color:#8b97a4;font-size:10px;margin-top:4px;max-width:300px;line-height:1.45}
+.vt-message-preview{max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt-status{display:inline-block;padding:5px 8px;border-radius:2px;background:#edf0f3;color:#5f6c79;font-size:9px;text-transform:uppercase;letter-spacing:.6px;font-weight:800}
+.vt-status.published{background:#e7f3ec;color:#28734b}
+.vt-status.archived{background:#f0edf4;color:#76638b}
+.vt-row-actions{display:flex;gap:6px}
+.vt-row-actions button,.vt-delete-small{width:29px;height:29px;border:1px solid #e3e8ed;border-radius:3px;background:#fff;color:#5d6f80;display:grid;place-items:center;cursor:pointer}
+.vt-row-actions button:hover{color:#173b5d;border-color:#b8c6d2}
+.vt-row-actions button:last-child:hover,.vt-delete-small:hover{color:#b33b34;border-color:#e8c3c0}
+.vt-status-select{border:1px solid #e0e5e9;border-radius:3px;background:#fff;padding:7px 25px 7px 8px;color:#43576a;font-size:10px;max-width:145px}
+.vt-empty{padding:26px!important;text-align:center;color:#8995a2!important}
+.vt-admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.vt-admin-search{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #dfe5ea;padding:0 12px;height:40px;min-width:min(380px,100%);color:#8a96a3}
+.vt-admin-search input{border:0;outline:0;background:transparent;min-width:0;width:100%;font:inherit;font-size:11px;color:#25394f}
+.vt-admin-result-note{font-size:11px;color:#758294}
+.vt-admin-alert{margin:18px clamp(20px,4vw,52px) 0;padding:11px 13px;display:flex;align-items:center;gap:9px;border-radius:3px;font-size:11px}
+.vt-admin-alert button{margin-left:auto;border:0;background:transparent;color:inherit;cursor:pointer}
+.vt-admin-alert.error{background:#fff0ee;color:#a33b30;border:1px solid #f1c3bd}
+.vt-admin-alert.success{background:#edf7f0;color:#28734b;border:1px solid #cde5d4}
+.vt-admin-modal-backdrop{position:fixed;z-index:1000;inset:0;background:#09152299;display:grid;place-items:center;padding:20px}
+.vt-admin-modal{width:min(760px,100%);max-height:min(90vh,900px);overflow:auto;background:#fff;border-radius:5px;box-shadow:0 24px 90px #0004}
+.vt-admin-modal>header{display:flex;justify-content:space-between;align-items:center;padding:21px 25px;border-bottom:1px solid #e9edf0}
+.vt-admin-modal>header span{font-size:9px;letter-spacing:1.6px;color:#a1844d;font-weight:850}
+.vt-admin-modal>header h2{margin:5px 0 0;font-size:21px;color:#183149}
+.vt-admin-modal>header button{border:0;background:transparent;color:#718091;cursor:pointer}
+.vt-admin-modal form{padding:22px 25px}
+.vt-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.vt-form-grid label{display:grid;gap:7px;color:#506174;font-size:10px;font-weight:750}
+.vt-form-grid input,.vt-form-grid textarea,.vt-form-grid select{width:100%;border:1px solid #dce2e7;border-radius:3px;padding:10px 11px;font:inherit;font-size:12px;color:#263b50;background:#fff;outline:none}
+.vt-form-grid input:focus,.vt-form-grid textarea:focus,.vt-form-grid select:focus{border-color:#b18a4b}
+.vt-form-grid .wide{grid-column:1/-1}
+.vt-form-note{font-size:10px;line-height:1.6;color:#8a95a1;margin:17px 0}
+.vt-admin-modal form footer{display:flex;justify-content:flex-end;gap:9px;padding-top:15px;border-top:1px solid #edf0f2}
+.vt-admin-loading{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:12px;background:#f5f7f9;color:#43576b;font-size:13px}
+.vt-admin-spinner{width:19px;height:19px;border:2px solid #d7dfe6;border-top-color:#b28d4f;border-radius:50%;animation:vtspin .8s linear infinite}
+@keyframes vtspin{to{transform:rotate(360deg)}}
+@media(max-width:980px){.vt-admin-shell{grid-template-columns:205px minmax(0,1fr)}.vt-admin-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.vt-admin-shell{display:block}.vt-admin-sidebar{position:relative;height:auto;min-height:0;padding:14px 15px}.vt-admin-brand{padding:0 3px 13px}.vt-admin-nav-label,.vt-admin-sidebar-foot{display:none}.vt-admin-sidebar nav{display:flex;overflow:auto}.vt-admin-sidebar nav button{white-space:nowrap;padding:9px}.vt-admin-topbar{height:auto;min-height:76px;padding:14px 17px}.vt-admin-topbar h1{font-size:18px}.vt-admin-user>span:nth-child(2){display:none}.vt-admin-content{padding:20px 15px 40px}.vt-admin-welcome{align-items:flex-start;flex-direction:column}.vt-admin-welcome h2{font-size:22px}.vt-admin-stat-grid{grid-template-columns:1fr 1fr}.vt-admin-stat:last-child:nth-child(odd){grid-column:1/-1}.vt-admin-module-grid{grid-template-columns:1fr}.vt-admin-toolbar{align-items:stretch;flex-direction:column}.vt-admin-search{min-width:0}.vt-form-grid{grid-template-columns:1fr}.vt-form-grid .wide{grid-column:auto}.vt-admin-modal form,.vt-admin-modal>header{padding:17px}.vt-admin-alert{margin:12px 15px 0}}
+
+==========================================================================================
+FILE: app/manage/page.tsx
+==========================================================================================
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Activity, ArrowUpRight, Boxes, Check, ChevronDown, CircleAlert,
+  ClipboardList, Factory, LogOut, PackagePlus, Pencil, Plus, RefreshCw,
+  Search, ShieldCheck, Trash2, X
+} from "lucide-react";
+import "./manage.css";
+
+type Role = "admin" | "sales" | "engineer" | "quality" | "production" | "inventory" | "analyst" | "customer";
+type Profile = { id: string; full_name: string | null; company: string | null; role: Role };
+type Product = {
+  id: string; name: string; slug: string; sku: string | null; category: string | null;
+  summary: string | null; description: string | null; material: string | null;
+  pressure_rating: string | null; pressure_class: string | null; size_range: string | null;
+  connection_type: string | null; status: "draft" | "published" | "archived";
+};
+type Enquiry = {
+  id: string; name: string; email: string; company: string | null; need: string;
+  message: string; status: string; created_at: string;
+};
+type ProductForm = {
+  id?: string; name: string; sku: string; category: string; summary: string;
+  description: string; material: string; pressure_rating: string; size_range: string;
+  connection_type: string; status: "draft" | "published" | "archived";
+};
+
+const emptyProduct: ProductForm = {
+  name: "", sku: "", category: "", summary: "", description: "", material: "",
+  pressure_rating: "", size_range: "", connection_type: "", status: "draft",
+};
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+  return data as T;
+}
+
+function canManageProducts(role: Role) {
+  return role === "admin" || role === "engineer";
+}
+function canManageEnquiries(role: Role) {
+  return role === "admin" || role === "sales";
+}
+
+export default function ManageDashboardPage() {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [tab, setTab] = useState<"overview" | "products" | "enquiries">("overview");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState<ProductForm>(emptyProduct);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const session = await api<{ profile: Profile }>("/api/auth/me");
+      setProfile(session.profile);
+
+      const jobs: Promise<unknown>[] = [];
+      if (canManageProducts(session.profile.role)) {
+        jobs.push(api<Product[]>("/api/products").then(setProducts));
+      }
+      if (canManageEnquiries(session.profile.role)) {
+        jobs.push(api<Enquiry[]>("/api/enquiries").then(setEnquiries));
+      }
+      await Promise.all(jobs);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Unable to load workspace.";
+      setError(message);
+      if (message.toLowerCase().includes("sign in") || message.toLowerCase().includes("session")) {
+        window.location.href = "/auth";
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const filteredProducts = useMemo(() => {
+    const needle = search.toLowerCase().trim();
+    if (!needle) return products;
+    return products.filter((product) =>
+      [product.name, product.sku, product.category, product.material]
+        .filter(Boolean).join(" ").toLowerCase().includes(needle)
+    );
+  }, [products, search]);
+
+  const recentEnquiries = enquiries.slice(0, 5);
+  const openEnquiries = enquiries.filter((item) => !["closed", "spam"].includes(item.status)).length;
+  const publishedProducts = products.filter((item) => item.status === "published").length;
+
+  function startNewProduct() {
+    setForm(emptyProduct);
+    setFormOpen(true);
+    setError("");
+    setNotice("");
+  }
+
+  function startEditProduct(product: Product) {
+    setForm({
+      id: product.id,
+      name: product.name || "",
+      sku: product.sku || "",
+      category: product.category || "",
+      summary: product.summary || "",
+      description: product.description || "",
+      material: product.material || "",
+      pressure_rating: product.pressure_rating || product.pressure_class || "",
+      size_range: product.size_range || "",
+      connection_type: product.connection_type || "",
+      status: product.status || "draft",
+    });
+    setFormOpen(true);
+    setError("");
+    setNotice("");
+  }
+
+  async function saveProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = {
+        ...form,
+        material_options: form.material ? [form.material] : [],
+        end_connections: form.connection_type ? [form.connection_type] : [],
+      };
+      await api("/api/products", {
+        method: form.id ? "PATCH" : "POST",
+        body: JSON.stringify(payload),
+      });
+      setNotice(form.id ? "Product record updated." : "Product record created.");
+      setFormOpen(false);
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to save product.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteProduct(product: Product) {
+    if (!window.confirm(`Permanently delete “${product.name}”? This cannot be undone.`)) return;
+    setError("");
+    setNotice("");
+    try {
+      await api(`/api/products?id=${encodeURIComponent(product.id)}`, { method: "DELETE" });
+      setNotice("Product deleted.");
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to delete product.");
+    }
+  }
+
+  async function updateEnquiry(enquiry: Enquiry, status: string) {
+    setError("");
+    setNotice("");
+    try {
+      await api("/api/enquiries", {
+        method: "PATCH",
+        body: JSON.stringify({ id: enquiry.id, status }),
+      });
+      setEnquiries((current) => current.map((item) =>
+        item.id === enquiry.id ? { ...item, status } : item
+      ));
+      setNotice("Enquiry status updated.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to update enquiry.");
+    }
+  }
+
+  async function deleteEnquiry(enquiry: Enquiry) {
+    if (!window.confirm(`Permanently delete the enquiry from ${enquiry.name}?`)) return;
+    try {
+      await api(`/api/enquiries?id=${encodeURIComponent(enquiry.id)}`, { method: "DELETE" });
+      setEnquiries((current) => current.filter((item) => item.id !== enquiry.id));
+      setNotice("Enquiry deleted.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to delete enquiry.");
+    }
+  }
+
+  async function signOut() {
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      await createSupabaseBrowserClient().auth.signOut();
+    } finally {
+      window.location.href = "/auth";
+    }
+  }
+
+  if (loading) {
+    return <main className="vt-admin-loading"><span className="vt-admin-spinner" /> Loading secure workspace…</main>;
+  }
+
+  if (!profile) {
+    return <main className="vt-admin-loading"><CircleAlert /> {error || "This account is not authorised."} <a href="/auth">Return to sign in</a></main>;
+  }
+
+  const role = profile.role;
+  const productAccess = canManageProducts(role);
+  const enquiryAccess = canManageEnquiries(role);
+
+  return (
+    <main className="vt-admin-shell">
+      <aside className="vt-admin-sidebar">
+        <a href="/" className="vt-admin-brand">
+          <span className="vt-admin-mark">V<span>T</span></span>
+          <span>ValvTech<small>CONTROL WORKSPACE</small></span>
+        </a>
+        <div className="vt-admin-nav-label">WORKSPACE</div>
+        <nav>
+          <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}><Activity size={17} /> Overview</button>
+          {productAccess && <button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}><Boxes size={17} /> Product catalogue</button>}
+          {enquiryAccess && <button className={tab === "enquiries" ? "active" : ""} onClick={() => setTab("enquiries")}><ClipboardList size={17} /> Enquiries</button>}
+        </nav>
+        <div className="vt-admin-sidebar-foot">
+          <ShieldCheck size={16} /> Role-controlled access
+        </div>
+      </aside>
+
+      <section className="vt-admin-main">
+        <header className="vt-admin-topbar">
+          <div>
+            <span className="vt-admin-eyebrow">VALVTECH / OPERATIONS</span>
+            <h1>{tab === "overview" ? "Workspace overview" : tab === "products" ? "Product catalogue" : "Enquiry management"}</h1>
+          </div>
+          <div className="vt-admin-user">
+            <span className="vt-admin-avatar">{(profile.full_name || "V").slice(0, 1).toUpperCase()}</span>
+            <span><strong>{profile.full_name || "ValvTech user"}</strong><small>{role.toUpperCase()}</small></span>
+            <button title="Sign out" onClick={signOut}><LogOut size={17} /></button>
+          </div>
+        </header>
+
+        {(error || notice) && (
+          <div className={error ? "vt-admin-alert error" : "vt-admin-alert success"}>
+            {error ? <CircleAlert size={16} /> : <Check size={16} />}
+            <span>{error || notice}</span>
+            <button onClick={() => { setError(""); setNotice(""); }} aria-label="Dismiss"><X size={15} /></button>
+          </div>
+        )}
+
+        {tab === "overview" && (
+          <div className="vt-admin-content">
+            <div className="vt-admin-welcome">
+              <div><span>AUTHENTICATED WORKSPACE</span><h2>Good to have you here{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h2><p>Your available modules are determined by your assigned ValvTech role.</p></div>
+              <button onClick={() => void load()} className="vt-admin-secondary"><RefreshCw size={15} /> Refresh data</button>
+            </div>
+            <div className="vt-admin-stat-grid">
+              {productAccess && <article className="vt-admin-stat"><span>CATALOGUE RECORDS</span><strong>{products.length}</strong><small>{publishedProducts} published</small><Boxes /></article>}
+              {enquiryAccess && <article className="vt-admin-stat"><span>ENQUIRIES</span><strong>{enquiries.length}</strong><small>{openEnquiries} active records</small><ClipboardList /></article>}
+              <article className="vt-admin-stat"><span>ACCESS ROLE</span><strong className="role-value">{role}</strong><small>Verified server-side</small><ShieldCheck /></article>
+            </div>
+            <div className="vt-admin-section-head"><div><span>QUICK ACCESS</span><h3>Operational modules</h3></div></div>
+            <div className="vt-admin-module-grid">
+              {productAccess && <button onClick={() => setTab("products")}><Boxes /><strong>Product catalogue</strong><span>Create, revise, publish and archive product records.</span><ArrowUpRight /></button>}
+              {enquiryAccess && <button onClick={() => setTab("enquiries")}><ClipboardList /><strong>Customer enquiries</strong><span>Review incoming requirements and update enquiry status.</span><ArrowUpRight /></button>}
+              <a href="/portal"><Factory /><strong>Client portal</strong><span>Customer-facing account and linked enquiry records.</span><ArrowUpRight /></a>
+            </div>
+            {enquiryAccess && <section className="vt-admin-table-card"><div className="vt-admin-section-head"><div><span>RECENT ACTIVITY</span><h3>Latest enquiries</h3></div><button onClick={() => setTab("enquiries")}>View all <ArrowUpRight size={14} /></button></div><EnquiryTable rows={recentEnquiries} onStatus={updateEnquiry} onDelete={deleteEnquiry} admin={role === "admin"} /></section>}
+          </div>
+        )}
+
+        {tab === "products" && productAccess && (
+          <div className="vt-admin-content">
+            <div className="vt-admin-toolbar">
+              <div className="vt-admin-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products, SKU or material" /></div>
+              <button className="vt-admin-primary" onClick={startNewProduct}><Plus size={16} /> Add product</button>
+            </div>
+            <div className="vt-admin-table-card">
+              <div className="vt-admin-table-title"><div><span>PRODUCT DATA</span><h3>Catalogue records <small>({filteredProducts.length})</small></h3></div><button className="vt-admin-icon-button" onClick={() => void load()} title="Refresh"><RefreshCw size={16} /></button></div>
+              <div className="vt-admin-table-scroll"><table><thead><tr><th>PRODUCT</th><th>SKU</th><th>MATERIAL</th><th>PRESSURE / CLASS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
+                {filteredProducts.map((product) => <tr key={product.id}><td><strong>{product.name}</strong><small>{product.category || "Uncategorised"}</small></td><td>{product.sku || "—"}</td><td>{product.material || "—"}</td><td>{product.pressure_rating || product.pressure_class || "—"}</td><td><span className={`vt-status ${product.status}`}>{product.status}</span></td><td><div className="vt-row-actions"><button title="Edit" onClick={() => startEditProduct(product)}><Pencil size={15} /></button><button title="Delete" onClick={() => void deleteProduct(product)}><Trash2 size={15} /></button></div></td></tr>)}
+                {!filteredProducts.length && <tr><td colSpan={6} className="vt-empty">No product records match this search.</td></tr>}
+              </tbody></table></div>
+            </div>
+          </div>
+        )}
+
+        {tab === "enquiries" && enquiryAccess && (
+          <div className="vt-admin-content">
+            <div className="vt-admin-toolbar"><div className="vt-admin-result-note">{enquiries.length} enquiry records · newest first</div><button className="vt-admin-secondary" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button></div>
+            <div className="vt-admin-table-card"><div className="vt-admin-table-title"><div><span>CUSTOMER RELATIONSHIPS</span><h3>Enquiry pipeline</h3></div></div><EnquiryTable rows={enquiries} onStatus={updateEnquiry} onDelete={deleteEnquiry} admin={role === "admin"} /></div>
+          </div>
+        )}
+      </section>
+
+      {formOpen && productAccess && (
+        <div className="vt-admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}>
+          <section className="vt-admin-modal" role="dialog" aria-modal="true" aria-labelledby="vt-product-form-title">
+            <header><div><span>CATALOGUE MANAGEMENT</span><h2 id="vt-product-form-title">{form.id ? "Edit product" : "Create product"}</h2></div><button onClick={() => setFormOpen(false)} aria-label="Close"><X /></button></header>
+            <form onSubmit={saveProduct}>
+              <div className="vt-form-grid">
+                <label>Product name *<input required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+                <label>SKU / reference<input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></label>
+                <label>Product family<input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></label>
+                <label>Material / grade<input value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} placeholder="e.g. Confirm from approved datasheet" /></label>
+                <label>Pressure rating / class<input value={form.pressure_rating} onChange={(e) => setForm({ ...form, pressure_rating: e.target.value })} /></label>
+                <label>Size range<input value={form.size_range} onChange={(e) => setForm({ ...form, size_range: e.target.value })} /></label>
+                <label>End connection<input value={form.connection_type} onChange={(e) => setForm({ ...form, connection_type: e.target.value })} /></label>
+                <label>Publication status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProductForm["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+                <label className="wide">Short summary<textarea rows={2} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></label>
+                <label className="wide">Technical description<textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+              </div>
+              <p className="vt-form-note">Publish only specifications verified against approved drawings, datasheets and applicable standards.</p>
+              <footer><button type="button" className="vt-admin-secondary" onClick={() => setFormOpen(false)}>Cancel</button><button type="submit" className="vt-admin-primary" disabled={saving}>{saving ? "Saving…" : form.id ? "Save changes" : "Create product"}</button></footer>
+            </form>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function EnquiryTable({
+  rows, onStatus, onDelete, admin,
+}: {
+  rows: Enquiry[];
+  onStatus: (row: Enquiry, status: string) => void;
+  onDelete: (row: Enquiry) => void;
+  admin: boolean;
+}) {
+  if (!rows.length) return <div className="vt-empty">No enquiries are available in this workspace yet.</div>;
+
+  return (
+    <div className="vt-admin-table-scroll"><table><thead><tr><th>CONTACT</th><th>REQUIREMENT</th><th>RECEIVED</th><th>STATUS</th>{admin && <th>ACTIONS</th>}</tr></thead><tbody>
+      {rows.map((row) => <tr key={row.id}>
+        <td><strong>{row.name}</strong><small>{row.email}{row.company ? ` · ${row.company}` : ""}</small></td>
+        <td><strong>{row.need}</strong><small className="vt-message-preview">{row.message}</small></td>
+        <td>{new Date(row.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
+        <td><select className="vt-status-select" value={row.status} onChange={(event) => onStatus(row, event.target.value)}><option value="new">New</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="quoted">Quoted</option><option value="closed">Closed</option><option value="spam">Spam</option></select></td>
+        {admin && <td><button className="vt-delete-small" title="Delete enquiry" onClick={() => onDelete(row)}><Trash2 size={15} /></button></td>}
+      </tr>)}
+    </tbody></table></div>
+  );
+}
+
+==========================================================================================
+FILE: app/portal/page.tsx
+==========================================================================================
+"use client";
+
+import { useEffect, useState } from "react";
+import { ArrowUpRight, ClipboardList, LogOut, ShieldCheck } from "lucide-react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./portal.css";
+
+type Enquiry = {
+  id: string; need: string; message: string; status: string; created_at: string;
+};
+
+export default function ClientPortalPage() {
+  const [name, setName] = useState("Client");
+  const [company, setCompany] = useState("");
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const sessionResponse = await fetch("/api/auth/me", { cache: "no-store" });
+        const session = await sessionResponse.json();
+        if (!sessionResponse.ok) throw new Error(session.error || "Please sign in.");
+        if (session.profile.role !== "customer") {
+          window.location.replace("/manage");
+          return;
+        }
+        if (!active) return;
+        setName(session.profile.full_name || session.user.email || "Client");
+        setCompany(session.profile.company || "");
+        const response = await fetch("/api/enquiries", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load your enquiries.");
+        if (active) setEnquiries(data);
+      } catch (caught) {
+        if (active) {
+          setError(caught instanceof Error ? caught.message : "Unable to load client portal.");
+          window.setTimeout(() => window.location.replace("/auth"), 900);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  async function signOut() {
+    await createSupabaseBrowserClient().auth.signOut();
+    window.location.href = "/auth";
+  }
+
+  if (loading) return <main className="vt-portal-loading">Loading your secure client account…</main>;
+
+  return (
+    <main className="vt-portal-shell">
+      <header className="vt-portal-header">
+        <a href="/" className="vt-portal-brand"><span>V<span>T</span></span> ValvTech</a>
+        <button onClick={signOut}><LogOut size={16} /> Sign out</button>
+      </header>
+      <section className="vt-portal-content">
+        <div className="vt-portal-kicker"><ShieldCheck size={16} /> SECURE CLIENT AREA</div>
+        <h1>Welcome, {name.split("@")[0]}.</h1>
+        <p className="vt-portal-lead">{company ? `${company} · ` : ""}View your enquiry history and follow up with the ValvTech team.</p>
+        {error && <p className="vt-portal-error">{error}</p>}
+        <section className="vt-portal-card">
+          <div className="vt-portal-card-head"><div><span>ACCOUNT ACTIVITY</span><h2>Your enquiries</h2></div><ClipboardList /></div>
+          {enquiries.length ? enquiries.map((item) => (
+            <article className="vt-portal-enquiry" key={item.id}>
+              <div><strong>{item.need}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</small></div>
+              <span className={`vt-portal-status ${item.status}`}>{item.status.replace("_", " ")}</span>
+            </article>
+          )) : <div className="vt-portal-empty">No enquiries are linked to this account yet. Submit a request through the ValvTech contact page and sign in to track it here.</div>}
+        </section>
+        <a className="vt-portal-contact" href="/#contact">Submit a new enquiry <ArrowUpRight size={16} /></a>
+      </section>
+    </main>
+  );
+}
+
+==========================================================================================
+FILE: app/portal/portal.css
+==========================================================================================
+.vt-portal-shell{min-height:100vh;background:#f5f7f9;color:#172c42}
+.vt-portal-header{height:76px;background:#fff;border-bottom:1px solid #e5e9ed;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,6vw,80px)}
+.vt-portal-brand{display:flex;align-items:center;gap:11px;color:#17314b;text-decoration:none;font-size:19px;font-weight:800}
+.vt-portal-brand>span{width:37px;height:37px;border:1px solid #bd9850;color:#bd9850;display:grid;place-items:center;letter-spacing:-2px}
+.vt-portal-brand>span>span{color:#bd9850}
+.vt-portal-header button{display:flex;align-items:center;gap:8px;border:1px solid #dfe5ea;background:#fff;color:#526579;padding:9px 12px;border-radius:3px;font-size:11px;cursor:pointer}
+.vt-portal-content{max-width:1050px;margin:0 auto;padding:58px 24px}
+.vt-portal-kicker{display:flex;align-items:center;gap:8px;color:#9b7d47;font-size:10px;font-weight:850;letter-spacing:1.7px}
+.vt-portal-content h1{font-size:clamp(34px,5vw,48px);letter-spacing:-1.7px;margin:15px 0 8px;color:#162d44}
+.vt-portal-lead{font-size:14px;color:#718092;margin:0 0 30px;line-height:1.7}
+.vt-portal-card{background:#fff;border:1px solid #e4e9ed;border-radius:4px}
+.vt-portal-card-head{display:flex;align-items:center;justify-content:space-between;padding:20px 22px;border-bottom:1px solid #edf0f2}
+.vt-portal-card-head span{font-size:9px;letter-spacing:1.5px;color:#a1844d;font-weight:850}
+.vt-portal-card-head h2{font-size:18px;margin:5px 0 0}
+.vt-portal-card-head>svg{color:#b18c4e}
+.vt-portal-enquiry{padding:18px 22px;border-bottom:1px solid #edf0f2;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.vt-portal-enquiry:last-child{border-bottom:0}
+.vt-portal-enquiry strong{font-size:13px;color:#243b52}
+.vt-portal-enquiry p{font-size:12px;line-height:1.6;color:#6e7d8d;margin:7px 0}
+.vt-portal-enquiry small{font-size:10px;color:#9aa4ae}
+.vt-portal-status{white-space:nowrap;background:#edf1f4;color:#617080;padding:6px 9px;font-size:9px;text-transform:uppercase;letter-spacing:.7px;font-weight:800}
+.vt-portal-status.quoted,.vt-portal-status.closed{background:#e7f3ec;color:#28734b}
+.vt-portal-empty{padding:25px;color:#7a8796;font-size:12px;line-height:1.7}
+.vt-portal-contact{display:inline-flex;align-items:center;gap:8px;margin-top:22px;background:#17324e;color:white;text-decoration:none;padding:12px 16px;border-radius:3px;font-size:11px;font-weight:750}
+.vt-portal-error{color:#a33b30;font-size:12px}
+.vt-portal-loading{min-height:100vh;display:grid;place-items:center;background:#f5f7f9;color:#53677b;font-size:13px}
+@media(max-width:600px){.vt-portal-content{padding:36px 17px}.vt-portal-enquiry{flex-direction:column}.vt-portal-header{padding:0 16px}}
+
+==========================================================================================
+FILE: lib/supabase/client.ts
+==========================================================================================
+import { createBrowserClient } from "@supabase/ssr";
+
+let browserClient: ReturnType<typeof createBrowserClient> | undefined;
+
+export function createSupabaseBrowserClient() {
+  if (browserClient) return browserClient;
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || ! anonKey) {
+    throw new Error(
+      "Supabase login is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+    );
+  }
+
+  browserClient = createBrowserClient(url, anonKey);
+  return browserClient;
+}
+
+==========================================================================================
+FILE: lib/supabase/server.ts
+==========================================================================================
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+
+function supabaseConfig() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey) {
+    throw new Error(
+      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+    );
+  }
+
+  return { url, anonKey };
+}
+
+export async function createSupabaseServerClient() {
+  const { url, anonKey } = supabaseConfig();
+  const cookieStore = await cookies();
+
+  return createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, options);
+          });
+        } catch {
+          // Server Components cannot always write cookies. Route Handlers can.
+        }
+      },
+    },
+  });
+}
+
+export type ValvTechRole =
+  | "admin"
+  | "sales"
+  | "engineer"
+  | "quality"
+  | "production"
+  | "inventory"
+  | "analyst"
+  | "customer";
+
+export type ValvTechProfile = {
+  id: string;
+  full_name: string | null;
+  company: string | null;
+  role: ValvTechRole;
+};
+
+export async function getAuthenticatedContext() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { supabase, user: null, profile: null };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id,full_name,company,role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    return { supabase, user, profile: null };
+  }
+
+  return {
+    supabase,
+    user,
+    profile: profile as ValvTechProfile,
+  };
+}
+
+export function isOneOf(
+  role: string | undefined,
+  allowed: readonly string[]
+): boolean {
+  return Boolean(role && allowed.includes(role));
+}
+
+==========================================================================================
+FILE: package.json
+==========================================================================================
+{
+  "name": "valvtech-industrial-platform",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+  },
+  "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.17",
+    "@supabase/supabase-js": "^2.57.0",
+    "lucide-react": "^0.468.0",
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@supabase/ssr": "^0.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.160.0"
+  }
+}
+
+==========================================================================================
+FILE: supabase/role-access-patch.sql
+==========================================================================================
+-- ValvTech role access patch
+-- Run AFTER the consolidated 202611150002_valvtech_production_compatibility.sql migration.
+-- This adds the customer read-only enquiry portal policy. It does not grant customers
+-- access to other customers' records and does not permit customers to update/delete.
+
+begin;
+
+alter table public.enquiries enable row level security;
+
+drop policy if exists customer_read_own_enquiries on public.enquiries;
+create policy customer_read_own_enquiries
+on public.enquiries
+for select
+to authenticated
+using (customer_id = auth.uid());
+
+-- Sales can read and update enquiries, but only administrators can delete.
+-- Replace the original broad FOR ALL policy so direct Supabase calls cannot
+-- bypass the API's administrator-only delete rule.
+drop policy if exists staff_manage_enquiries on public.enquiries;
+drop policy if exists staff_read_enquiries on public.enquiries;
+drop policy if exists staff_insert_enquiries on public.enquiries;
+drop policy if exists staff_update_enquiries on public.enquiries;
+drop policy if exists admin_delete_enquiries on public.enquiries;
+
+create policy staff_read_enquiries
+on public.enquiries for select to authenticated
+using (public.has_any_role(array['admin','sales']));
+
+create policy staff_insert_enquiries
+on public.enquiries for insert to authenticated
+with check (public.has_any_role(array['admin','sales']));
+
+create policy staff_update_enquiries
+on public.enquiries for update to authenticated
+using (public.has_any_role(array['admin','sales']))
+with check (public.has_any_role(array['admin','sales']));
+
+create policy admin_delete_enquiries
+on public.enquiries for delete to authenticated
+using (public.has_any_role(array['admin']));
+
+-- Append-only audit trail for catalogue and enquiry changes.
+create or replace function public.valvtech_write_audit_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_id uuid;
+  details jsonb;
+begin
+  if tg_op = 'DELETE' then
+    target_id := old.id;
+    details := jsonb_build_object('before', to_jsonb(old));
+  elsif tg_op = 'INSERT' then
+    target_id := new.id;
+    details := jsonb_build_object('after', to_jsonb(new));
+  else
+    target_id := new.id;
+    details := jsonb_build_object('before', to_jsonb(old), 'after', to_jsonb(new));
+  end if;
+
+  insert into public.audit_logs(actor_id, action, entity_table, entity_id, metadata)
+  values (auth.uid(), lower(tg_op), tg_table_name, target_id, details);
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists valvtech_products_audit on public.products;
+create trigger valvtech_products_audit
+after insert or update or delete on public.products
+for each row execute function public.valvtech_write_audit_log();
+
+drop trigger if exists valvtech_enquiries_audit on public.enquiries;
+create trigger valvtech_enquiries_audit
+after insert or update or delete on public.enquiries
+for each row execute function public.valvtech_write_audit_log();
+
+-- Ensure the role helper is executable by authenticated sessions.
+grant execute on function public.has_any_role(text[]) to authenticated;
+grant execute on function public.is_admin_or_staff() to authenticated;
+
+commit;
